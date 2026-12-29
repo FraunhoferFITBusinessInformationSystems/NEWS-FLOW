@@ -25,13 +25,13 @@ export type Database = {
           Tables: {
             "irrigation_areas": {
                   Row: {
-                    "area_name": string | null,"id": string,"is_active": boolean
+                    "area_name": string | null,"description": string | null,"id": string,"is_active": boolean,"section": string
                   }
                   Insert: {
-                    "area_name"?: string | null,"id"?: string,"is_active"?: boolean
+                    "area_name"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"section"?: string
                   }
                   Update: {
-                    "area_name"?: string | null,"id"?: string,"is_active"?: boolean
+                    "area_name"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"section"?: string
                   }
                   Relationships: [
                     
@@ -48,6 +48,19 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"irrigation_targets_by_site": {
+                  Row: {
+                    "irrigation_litres": number | null,"is_active": boolean,"site": string,"target_max_30cm": number,"target_max_60cm": number,"target_max_90cm": number
+                  }
+                  Insert: {
+                    "irrigation_litres"?: number | null,"is_active"?: boolean,"site": string,"target_max_30cm": number,"target_max_60cm": number,"target_max_90cm": number
+                  }
+                  Update: {
+                    "irrigation_litres"?: number | null,"is_active"?: boolean,"site"?: string,"target_max_30cm"?: number,"target_max_60cm"?: number,"target_max_90cm"?: number
+                  }
+                  Relationships: [
+
                   ]
                 },"roles": {
                   Row: {
@@ -208,7 +221,14 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_soil_moisture_latest_earliest_per_sensor": {
+            "v_irrigation_strategy_sites": {
+                  Row: {
+                    "irrigation_litres": number | null,"is_active": boolean | null,"site": string | null,"target_max_30cm": number | null,"target_max_60cm": number | null,"target_max_90cm": number | null
+                  }
+                  Relationships: [
+
+                  ]
+                },"v_soil_moisture_latest_earliest_per_sensor": {
                   Row: {
                     "created_at": string | null,"district": string | null,"easting": number | null,"irrigation_area_name": string | null,"is_active": boolean | null,"is_archived": boolean | null,"kpa_ch1": number | null,"kpa_ch1_earliest": number | null,"kpa_ch2": number | null,"kpa_ch2_earliest": number | null,"kpa_ch3": number | null,"kpa_ch3_earliest": number | null,"kpa_ch4": number | null,"kpa_ch4_earliest": number | null,"measured_at": string | null,"measured_at_earliest": string | null,"northing": number | null,"planting_year": number | null,"recently_irrigated_at": string | null,"resistance_ch1": number | null,"resistance_ch2": number | null,"resistance_ch3": number | null,"resistance_ch4": number | null,"sensor_id": string | null,"sensor_name": string | null,"site": string | null,"tree_id": string | null,"tree_number": string | null,"tree_site_age": number | null,"type_species": string | null
                   }
@@ -242,6 +262,9 @@ isOneToOne: false
                            },
 "is_app_planner":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"save_irrigation_area":
+{ Args: { "active": boolean,"area_description": string,"area_id"?: string,"area_label": string,"area_section": string,"tree_ids": (string)[] }; Returns: string
                            }
           }
           Enums: {

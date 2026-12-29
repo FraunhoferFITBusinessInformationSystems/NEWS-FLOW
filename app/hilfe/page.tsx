@@ -34,6 +34,15 @@ export default function HilfePage() {
 						Baum.
 					</li>
 					<li>
+						<strong>Administration:</strong> Die beiden Administratorrollen
+						können Bäume und Sensoren einzeln bearbeiten oder per CSV
+						importieren, Bäume Bewässerungsbereichen zuordnen und Sollwerte je
+						Standalter festlegen. Eine aktive Objektstrategie ersetzt diese
+						Sollwerte für alle Bäume des Objekts. Beim Import zeigt eine
+						Vorschau neue und bestehende Einträge. Fehlende Bäume werden nicht
+						archiviert.
+					</li>
+					<li>
 						<strong>Hilfe:</strong> Diese Seite mit Funktionen und
 						Nutzungshinweisen.
 					</li>

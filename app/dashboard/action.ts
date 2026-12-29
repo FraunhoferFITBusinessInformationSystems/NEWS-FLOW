@@ -54,6 +54,7 @@ export async function getFilteredTreeSensorData({
 			'measured_at, kpa_ch1, kpa_ch2, kpa_ch3, kpa_ch4, resistance_ch1, resistance_ch2, resistance_ch3, resistance_ch4, site, tree_number, tree_id, sensor_id, sensor_name',
 		)
 		.eq('site', site)
+		.eq('is_archived', false)
 		.gte('measured_at', fromDate)
 		.lte('measured_at', toDate)
 		.not('kpa_ch1', 'is', null)
@@ -97,6 +98,7 @@ export async function getDistinctSites(): Promise<string[]> {
 	const { data, error } = await supabase
 		.from('v_soil_moisture_latest_earliest_per_sensor')
 		.select('site')
+		.eq('is_archived', false)
 		.eq('is_active', true)
 		.not('site', 'is', null)
 		.not('site', 'eq', '');
@@ -130,6 +132,7 @@ export async function getDistinctTreeNumbersBySite(
 	const { data, error } = await supabase
 		.from('v_soil_moisture_latest_earliest_per_sensor')
 		.select('tree_number')
+		.eq('is_archived', false)
 		.eq('site', site)
 		.not('tree_number', 'is', null);
 
@@ -174,6 +177,7 @@ export async function getTreeOverview(
 			'tree_id, tree_number, site, district, type_species, tree_site_age, created_at, irrigation_area_name, northing, easting',
 		)
 		.eq('site', site)
+		.eq('is_archived', false)
 		.eq('tree_number', treeNumber)
 		.limit(1)
 		.maybeSingle();

@@ -31,6 +31,12 @@ export const PLANNING_ROLES: readonly UserRoleName[] = [
 	USER_ROLES.superAdministrator,
 ];
 
+/** Mirrors the write policies in the administration migration. */
+export const ADMIN_ROLES: readonly UserRoleName[] = [
+	USER_ROLES.administrator,
+	USER_ROLES.superAdministrator,
+];
+
 // Routes reachable without a session at all: the login and password-reset flow
 // itself, plus the two legal pages that have to be served to anonymous visitors
 // (Impressumspflicht).
@@ -62,6 +68,7 @@ interface RouteAccessRule {
 const ROUTE_ACCESS_RULES: readonly RouteAccessRule[] = [
 	{ prefix: '/overview', roles: PLANNING_ROLES },
 	{ prefix: '/dashboard', roles: PLANNING_ROLES },
+	{ prefix: '/admin', roles: ADMIN_ROLES },
 ];
 
 // Matches whole path segments, so "/overview" does not also match

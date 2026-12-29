@@ -66,7 +66,7 @@ export function AppHeader({
 	isLoading,
 }: AppHeaderProps) {
 	return (
-		<header className="fixed top-0 left-0 right-0 z-[1100] bg-white border-b shadow-sm">
+		<header className="fixed top-0 left-0 right-0 z-[1100] aria-[hidden=true]:z-auto bg-white border-b shadow-sm">
 			<div className="w-full px-4 sm:px-6 lg:px-8">
 				<div
 					className={cn(
@@ -102,7 +102,7 @@ export function AppHeader({
 														{item.label}
 													</NavigationMenuTrigger>
 													<NavigationMenuContent className="left-0 right-auto min-w-[180px] bg-white border border-gray-200">
-														<ul className="grid w-[180px] gap-1 p-2">
+														<ul className="grid w-max gap-1 p-2">
 															{sortedChildren.map((child) => (
 																<li key={child.href}>
 																	<NavigationMenuLink asChild>

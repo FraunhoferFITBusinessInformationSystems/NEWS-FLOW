@@ -9,6 +9,8 @@ you load your own data. The schema itself lives in `supabase/migrations/`:
 | `00000000000000_initial_schema.sql` | Tables, indexes and the four application roles |
 | `00000000000001_views.sql` | The two views the application reads |
 | `00000000000002_rls.sql` | Row level security policies |
+| `00000000000003_administration.sql` | Register writes, area grouping, uniqueness and assignment guards |
+| `00000000000004_site_strategies.sql` | Site overrides, site list and access policies |
 
 Every table and most columns carry a `comment`, so Supabase Studio shows the
 same explanations as this document.
@@ -25,11 +27,12 @@ irrigation_areas ──1:n── trees ─────────────�
                            └──1:n── sensors ──1:n── sensor_data_soil_moisture
 
 irrigation_targets_by_age   (matched by tree_site_age, no foreign key)
+irrigation_targets_by_site  (matched by site, no foreign key)
 ```
 
-A tree can have several sensors, but in practice it has one. A sensor without
-a tree is allowed; its readings are stored but do not appear in the
-application, because both pages select trees by site.
+A tree can have several sensors. An unassigned sensor is visible in the
+sensor register but not on the overview or dashboard. All readings follow
+the sensor's current assignment; there is no assignment history.
 
 ## Tables
 
@@ -63,12 +66,14 @@ an administrator (see "Sign in" in the README).
 | `irrigation_area_id` | Optional irrigation area, used as a filter on the overview |
 | `is_archived` | Archived trees stay in the table and in the views |
 
-The archive and edit columns (`archived_at`, `recently_edited_by` and so on)
-are not written by this edition; they are kept so tree maintenance can be
-added without a schema change.
+The register records the editor and timestamp and, on archival, the reason.
+The overview and dashboard exclude archived trees. Only active trees must
+have a unique `(site, tree_number)` pair. A tree with an active sensor cannot
+be archived.
 
-`irrigation_areas` groups trees for irrigation planning. The overview shows
-the area name and filters by it.
+`irrigation_areas` groups trees by `(section, area_name)`. A section may
+be empty for older data. Deactivation preserves existing links. The overview
+shows the area name and filters by it.
 
 ### `sensors` and `sensor_data_soil_moisture`
 
@@ -77,11 +82,10 @@ not a generated uuid. `tree_id` links the sensor to the tree it is installed
 at. `is_active = false` hides the sensor from the overview map; the table and
 the dashboard still list it.
 
-The columns `device_id`, `source`, `sensor_type`, `first_seen_at`,
-`recently_seen_at`, `latitude`, `longitude`, `notes` and the `match*` columns
-are written by data ingestion and sensor administration in the full
-application. Neither is part of this repository; the columns are kept so they
-can be added without a schema change.
+The register writes `notes` and the `match*` columns. Assignment states are
+`matched`, `unmatched` and `not_matchable`. The tree ID is authoritative.
+The device metadata and first/last contact timestamps come from external
+data ingestion, not the register.
 
 `sensor_data_soil_moisture` holds one row per sensor and measurement time:
 
@@ -98,13 +102,18 @@ Higher soil water tension means drier soil. The index on
 This repository contains no data ingestion. Readings have to reach this table
 by other means, for example a scheduled import from the sensor platform.
 
-### `irrigation_targets_by_age`
+### `irrigation_targets_by_age` and `irrigation_targets_by_site`
 
 One row per site age (`tree_site_age`, the primary key) with the highest
 acceptable soil water tension per depth (`target_max_30cm`, `target_max_60cm`,
 `target_max_90cm`) and the water amount per irrigation (`irrigation_litres`,
-not used by the application yet). See
+editable in administration). See
 [Site age and targets](#site-age-and-targets).
+
+The site table stores a complete set of three thresholds per `site` and
+optional litres. The `v_irrigation_strategy_sites` view lists distinct sites
+of non-archived trees, including sites without overrides. Matching is by
+exact site name, so renaming a site does not transfer the strategy.
 
 ### `tree_notes`
 
@@ -115,7 +124,7 @@ login that has written notes cannot be deleted until its notes are removed.
 
 ## Views
 
-Both views are created with `security_invoker = on`. Without it, a view runs
+All views are created with `security_invoker = on`. Without it, a view runs
 with the rights of its owner and bypasses row level security on the
 underlying tables. With it, the policies of the calling user apply, so RLS on
 the tables stays the only access boundary. Keep this option on any view you
@@ -160,7 +169,11 @@ compute this as `tree_site_age = current year − planting_year`. The value
 changes on 1 January without any update to the data, and it is `null` when
 `planting_year` is empty.
 
-The application looks up the targets by exact match on `tree_site_age`. A
+An active site strategy takes precedence for the entire site, including
+trees without a planting year. Switching to age mode sets `is_active` to
+false without deleting site values. There is no mixing of target depths.
+
+Without an active site strategy, targets match `tree_site_age` exactly. A
 tree whose age has no row in `irrigation_targets_by_age`, or whose
 `planting_year` is empty, has no targets: the overview shows it with a blue
 pin and the dashboard shows no target lines. Make sure the table covers every

@@ -32,6 +32,7 @@ export async function getTreeOverviewWithSensors(): Promise<
 	const { data, error } = await supabase
 		.from('v_soil_moisture_latest_earliest_per_sensor')
 		.select('*')
+		.eq('is_archived', false)
 		.not('kpa_ch1', 'is', null)
 		.not('kpa_ch2', 'is', null)
 		.not('kpa_ch3', 'is', null);

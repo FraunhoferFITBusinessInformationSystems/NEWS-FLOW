@@ -34,8 +34,8 @@ The four roles live in the `roles` table and are assigned through
 
 | Role | Pages in this edition |
 |---|---|
-| `Super-Administrator` | `/overview`, `/dashboard` |
-| `Administrator` | `/overview`, `/dashboard` |
+| `Super-Administrator` | `/overview`, `/dashboard`, `/admin/*` |
+| `Administrator` | `/overview`, `/dashboard`, `/admin/*` |
 | `Sachbearbeiter:in` | `/overview`, `/dashboard` |
 | `Gärtner:in` | none yet; sent to `/no-role` |
 
@@ -81,8 +81,10 @@ role itself.
 
 ## Row level security
 
-All policies are in `supabase/migrations/00000000000002_rls.sql`. Three
-Postgres roles are involved:
+The base policies are in `supabase/migrations/00000000000002_rls.sql`.
+`00000000000003_administration.sql` adds register writes for `ADMIN_ROLES`.
+`00000000000004_site_strategies.sql` applies the same role split to site
+strategies. Three Postgres roles are involved:
 
 | Postgres role | Meaning |
 |---|---|
@@ -115,18 +117,20 @@ caller cannot shadow `public`. `is_app_planner()` wraps its check in
 |---|---|---|
 | `roles` | every signed-in user (the middleware needs it on every request) | none |
 | `users` | own row; planning roles read all rows (the dashboard shows note authors) | none |
-| `trees`, `irrigation_areas`, `sensors`, `sensor_data_soil_moisture`, `irrigation_targets_by_age` | planning roles | none |
+| `trees`, `irrigation_areas`, `sensors`, `irrigation_targets_by_age`, `irrigation_targets_by_site` | planning roles | administrators insert and update; no deletes |
+| `sensor_data_soil_moisture` | planning roles | none |
 | `tree_notes` | planning roles | planning roles insert notes in their own name and delete only their own |
 
 `users` has no write policy on purpose: a user who could update their own row
 could raise their own `role_id`. Profiles are managed outside the
-application. The data tables have no write policy because nothing in this
-application writes them; data ingestion and administration are not part of
-this repository.
+application. Each administration action calls `requireAdmin()` before
+accessing the registers. It checks the signed-in user and the `/admin` rule
+and returns the session client. The `save_irrigation_area` function runs
+with caller privileges, so area edits and tree moves use the same RLS rules.
 
 ### Views
 
-Both views are created with `security_invoker = on`. Without it, a view runs
+All views are created with `security_invoker = on`. Without it, a view runs
 with the rights of its owner, which bypasses RLS on the underlying tables and
 exposes every row to anyone allowed to select from the view. With it, the
 caller's policies apply.

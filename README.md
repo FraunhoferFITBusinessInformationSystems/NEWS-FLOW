@@ -14,10 +14,11 @@ This repository contains the open-source edition of NEWS FLOW, developed by
   coloured by irrigation need.
 - **Dashboard** (`/dashboard`): soil moisture history per tree, comparison
   with previous years, target values and tree notes.
+- **Administration** (`/admin`): maintain trees and sensors individually or
+  by CSV, manage irrigation areas and edit irrigation strategies by site or age.
 - **Login** with email and password, password reset, and role-based access.
 
-Not included in this edition: irrigation round planning and execution, tree
-data maintenance and import, sensor administration, sensor data ingestion
+Not included in this edition: irrigation round planning and execution, sensor data ingestion
 (MQTT), weather forecasts and user administration.
 
 ## Tech stack
@@ -60,6 +61,11 @@ The first start downloads the Docker images and takes a few minutes. It then
 creates the database from the migrations in `supabase/migrations/`: tables,
 views, row level security policies and the four application roles. It then
 loads fictional demo data from `supabase/seed.sql` (see [Demo data](#demo-data)).
+
+For an existing local database, run `npx supabase migration up --local` to
+apply pending migrations without resetting data. The administration migration
+requires unique active tree numbers within each site and unique area names
+within each section. Resolve duplicates before upgrading.
 
 If your local database was created before the demo data existed, load it with
 `npx supabase db reset` (this deletes all other data).
@@ -111,6 +117,11 @@ The roles are `Super-Administrator`, `Administrator`, `Sachbearbeiter:in` and
 `Gärtner:in`. The first three may open the overview and the dashboard. A login
 without a row in `public.users` is sent to `/no-role`.
 
+Only `Administrator` and `Super-Administrator` see **Administration**. To
+try it locally, create a separate login as above with `Administrator` in
+place of `Sachbearbeiter:in`. The demo login does not have write access to
+the registers.
+
 ### 5. Run the application
 
 ```bash
@@ -122,10 +133,44 @@ Open `http://localhost:3000` and sign in.
 If file changes are not picked up (for example in containers, on network
 drives or in some VM setups), use `npm run dev:polling` instead.
 
+## Administration
+
+- **Baumdatenpflege** (`/admin/trees`): edit trees, archive with a reason or
+  restore. Before archiving, deactivate or unassign active sensors.
+- **Sensorverwaltung** (`/admin/sensors`): edit soil moisture sensors, check
+  reading dates and warnings, and assign sensors by site and tree number.
+  Reassignment also changes where historical readings appear: the views
+  join readings to the sensor's current tree.
+- **Bewässerungsbereiche** (`/admin/areas`): create and edit areas, move
+  trees individually or by site, and activate or deactivate sections.
+  Inactive areas keep their trees but cannot receive new ones.
+- **Bewässerungsstrategien** (`/admin/strategies`): set the maximum soil
+  water tension at each depth and litres per irrigation. **Standalter** sets
+  defaults by age. In **Objekt**, choose **Bearbeiten** for a site to apply
+  one strategy to all its trees, including those without a planting year.
+  Switching back to **Standalter** keeps the site values for later reuse.
+
+### CSV import
+
+Download the template in either register. Use UTF-8, a comma or semicolon
+delimiter, all template columns and at most 5,000 records / 800 KiB per file.
+Create the areas before importing trees, and the trees before assigning sensors.
+
+- Trees match by `Objekt` + `Baum-Nr.`. Use UTM 32N for `Rechtswert` and
+  `Hochwert`. `Bereich` and `Gebiet` identify the section and area name.
+- Sensors match by `Sensor-ID`. Use `ja` or `nein` for `Aktiv`. Supply
+  both `Objekt` and `Baum-Nr.` for a tree assignment. Empty sensor names
+  and notes preserve existing values.
+
+Check the preview before confirming. The import inserts new rows and updates
+matches in one transaction. Missing records and blank assignments are left
+alone. Use the editor to remove an assignment. Duplicate keys in the file,
+unknown assignments and matches to archived trees without an active match
+block the import. No sensor readings are imported.
+
 ## Demo data
 
-`supabase/seed.sql` fills the local database with fictional data, so every
-page can be tried out right after the setup:
+`supabase/seed.sql` fills the local database with fictional data:
 
 - a login `demo@example.com` / `Demo1234` with the role `Sachbearbeiter:in`
 - four sites (Lindenallee, Am Stadtpark, Kastanienweg, Platanenring) with five
@@ -253,6 +298,7 @@ app/                 Routes (Next.js App Router)
   auth/              Login, callback, forgot and reset password
   overview/          Map and table
   dashboard/         Charts and details per tree
+  admin/             Tree, sensor, area and irrigation strategy administration
 components/
   ui/                shadcn/ui primitives
   layout/            Header, navigation, footer

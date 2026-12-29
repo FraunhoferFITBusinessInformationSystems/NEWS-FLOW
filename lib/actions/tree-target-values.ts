@@ -1,114 +1,100 @@
 'use server';
 
+import { readPages } from '@/lib/supabase/read-pages';
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/lib/supabase/supabase';
 import type { TreeWithTargetValues } from '@/lib/types/irrigation-targets';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-/** Row of `irrigation_targets_by_age`, limited to the columns read here. */
-interface IrrigationTargetRow {
-	tree_site_age: number;
-	target_max_30cm: number | null;
-	target_max_60cm: number | null;
-	target_max_90cm: number | null;
-}
-
-/**
- * Get the target values for one tree from `irrigation_targets_by_age` via its
- * `tree_site_age`. Trees without a site age or without a matching target row
- * get null values. Does not throw: a failed query is logged and also returns
- * null values, so the tree is still shown.
- */
-export async function getTreeTargetValues(tree: {
+interface TargetKey {
+	site?: string | null;
 	tree_site_age?: number | null;
-}): Promise<TreeWithTargetValues> {
-	const defaultValues: TreeWithTargetValues = {
-		target_30cm: null,
-		target_60cm: null,
-		target_90cm: null,
-	};
-
-	if (tree.tree_site_age === null || tree.tree_site_age === undefined) {
-		return defaultValues;
-	}
-
-	const supabase = await createClient();
-
-	const { data, error } = await supabase
-		.from('irrigation_targets_by_age')
-		.select('target_max_30cm, target_max_60cm, target_max_90cm')
-		.eq('tree_site_age', tree.tree_site_age)
-		.maybeSingle();
-
-	// A failed lookup is not fatal: the tree is still shown, without targets.
-	if (error) {
-		console.error(`Fehler in getTreeTargetValues: ${error.message}`);
-		return defaultValues;
-	}
-	console.log('getTreeTargetValues erfolgreich');
-	if (!data) {
-		return defaultValues;
-	}
-
-	return {
-		target_30cm: data.target_max_30cm,
-		target_60cm: data.target_max_60cm,
-		target_90cm: data.target_max_90cm,
-	};
 }
 
-/**
- * Batch function to get target values for multiple trees efficiently.
- * Fetches the targets for all distinct `tree_site_age` values in one query.
- * Trees without a site age or without a matching target row get null values.
- * Does not throw: a failed query is logged and all trees get null values, so
- * they are still shown.
- */
-export async function getMultipleTreeTargetValues<
-	T extends { tree_site_age?: number | null },
->(trees: T[]): Promise<(T & TreeWithTargetValues)[]> {
-	const supabase = await createClient();
+/** Return the site's active targets or the age defaults. Lookup failures yield nulls. */
+export async function getTreeTargetValues(
+	tree: TargetKey,
+): Promise<TreeWithTargetValues> {
+	const [targets] = await loadTargets([tree], 'getTreeTargetValues');
+	return targets;
+}
 
-	const siteAges = [
+/** Enrich a batch without per-tree queries. Lookup failures leave trees visible. */
+export async function getMultipleTreeTargetValues<T extends TargetKey>(
+	trees: T[],
+): Promise<(T & TreeWithTargetValues)[]> {
+	const targets = await loadTargets(trees, 'getMultipleTreeTargetValues');
+	return trees.map((tree, index) => ({ ...tree, ...targets[index] }));
+}
+
+async function loadTargets(
+	trees: TargetKey[],
+	caller: string,
+): Promise<TreeWithTargetValues[]> {
+	if (!trees.length) return [];
+	const supabase: SupabaseClient<Database> = await createClient();
+	const sites = [
 		...new Set(
-			trees
-				.map((t) => t.tree_site_age)
-				.filter((age): age is number => age !== null && age !== undefined),
+			trees.map((tree) => tree.site).filter((site): site is string => !!site),
 		),
 	];
-	let targetsBySiteAge: Record<number, IrrigationTargetRow> = {};
+	const ages = [
+		...new Set(
+			trees
+				.map((tree) => tree.tree_site_age)
+				.filter((age): age is number => age != null),
+		),
+	];
 
-	if (siteAges.length > 0) {
-		const { data, error } = await supabase
-			.from('irrigation_targets_by_age')
-			.select(
-				'tree_site_age, target_max_30cm, target_max_60cm, target_max_90cm',
-			)
-			.in('tree_site_age', siteAges);
-
-		// A failed lookup is not fatal: the trees are still shown, without targets.
-		if (error) {
-			console.error(`Fehler in getMultipleTreeTargetValues: ${error.message}`);
-		} else if (data) {
-			console.log('getMultipleTreeTargetValues erfolgreich');
-			targetsBySiteAge = Object.fromEntries(
-				data.map((target: IrrigationTargetRow) => [
-					target.tree_site_age,
-					target,
-				]),
-			);
-		}
+	try {
+		const [siteRows, ageRows] = await Promise.all([
+			sites.length
+				? readPages((from, to) => {
+						const query = supabase
+							.from('irrigation_targets_by_site')
+							.select('site,target_max_30cm,target_max_60cm,target_max_90cm')
+							.eq('is_active', true)
+							.order('site')
+							.range(from, to);
+						// A dashboard selection has one site. Avoid long lists of site names in map URLs.
+						return sites.length === 1 ? query.eq('site', sites[0]) : query;
+					})
+				: [],
+			ages.length
+				? readPages((from, to) =>
+						supabase
+							.from('irrigation_targets_by_age')
+							.select(
+								'tree_site_age,target_max_30cm,target_max_60cm,target_max_90cm',
+							)
+							.in('tree_site_age', ages)
+							.order('tree_site_age')
+							.range(from, to),
+					)
+				: [],
+		]);
+		const bySite = new Map(siteRows.map((row) => [row.site, row]));
+		const byAge = new Map(ageRows.map((row) => [row.tree_site_age, row]));
+		console.log(`${caller} erfolgreich`);
+		return trees.map(({ site, tree_site_age: age }) => {
+			const target =
+				(site ? bySite.get(site) : undefined) ??
+				(age != null ? byAge.get(age) : undefined);
+			return {
+				target_30cm: target?.target_max_30cm ?? null,
+				target_60cm: target?.target_max_60cm ?? null,
+				target_90cm: target?.target_max_90cm ?? null,
+			};
+		});
+	} catch (error) {
+		// A failed site query is not evidence that an age default should be used.
+		console.error(
+			`Fehler in ${caller}: ${error instanceof Error ? error.message : String(error)}`,
+		);
+		return trees.map(() => ({
+			target_30cm: null,
+			target_60cm: null,
+			target_90cm: null,
+		}));
 	}
-
-	return trees.map((tree) => {
-		const target =
-			tree.tree_site_age !== null && tree.tree_site_age !== undefined
-				? targetsBySiteAge[tree.tree_site_age]
-				: undefined;
-
-		return {
-			...tree,
-			target_30cm: target?.target_max_30cm ?? null,
-			target_60cm: target?.target_max_60cm ?? null,
-			target_90cm: target?.target_max_90cm ?? null,
-		};
-	});
 }

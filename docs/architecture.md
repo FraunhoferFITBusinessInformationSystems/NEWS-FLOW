@@ -96,10 +96,16 @@ own.
 - **`/dashboard`** is a client component (`app/dashboard/client.tsx`) that
   calls the server actions in `app/dashboard/action.ts` whenever the site,
   trees or period change.
+- **`/admin/*`** loads each register on the server. All administration
+  actions check `requireAdmin()` and use the caller's Supabase client.
+  Tree and sensor imports share `app/admin/action.ts`: preview and
+  confirmation both resolve the CSV against current data. A changed result
+  requires a new preview. Each file is written with one upsert.
 - **Views.** Both pages read sensor data through the views described in
   [data-model.md](data-model.md), not through the tables directly.
-- **Targets** come from `irrigation_targets_by_age` via
-  `lib/actions/tree-target-values.ts`.
+- **Targets** are resolved in `lib/actions/tree-target-values.ts`. An active
+  `irrigation_targets_by_site` entry takes precedence over the default in
+  `irrigation_targets_by_age` for both single-tree and batch requests.
 
 ## UI
 

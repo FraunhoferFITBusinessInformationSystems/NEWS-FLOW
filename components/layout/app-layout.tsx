@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/footer';
 import type { NavigationItem } from '@/lib/types/navigation';
 import { filterNavigationByRole } from '@/lib/utils';
 import {
+	ADMIN_ROLES,
 	PLANNING_ROLES,
 	isRouteAllowedForRole,
 } from '@/lib/utils/route-access';
@@ -64,6 +65,16 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 			href: '/dashboard',
 			label: 'Details & Analysen',
 			roles: PLANNING_ROLES,
+		},
+		{
+			label: 'Administration',
+			roles: ADMIN_ROLES,
+			children: [
+				{ href: '/admin/trees', label: 'Baumdatenpflege' },
+				{ href: '/admin/sensors', label: 'Sensorverwaltung' },
+				{ href: '/admin/areas', label: 'Bewässerungsbereiche' },
+				{ href: '/admin/strategies', label: 'Bewässerungsstrategien' },
+			],
 		},
 		{ href: '/hilfe', label: 'Hilfe', iconOnly: true, roles: ['all'] },
 	];
