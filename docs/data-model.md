@@ -9,6 +9,7 @@ you load your own data. The schema itself lives in `supabase/migrations/`:
 | `00000000000000_initial_schema.sql` | Tables, indexes and the four application roles |
 | `00000000000001_views.sql` | The two views the application reads |
 | `00000000000002_rls.sql` | Row level security policies |
+| `00000000000003_role_helpers.sql` | Role helpers for the administration and gardener pages |
 
 Every table and most columns carry a `comment`, so Supabase Studio shows the
 same explanations as this document.

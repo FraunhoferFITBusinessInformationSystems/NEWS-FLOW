@@ -85,11 +85,14 @@ does not use it.
 
 ### 4. Sign in
 
-The demo data includes a login with the role `Sachbearbeiter:in`:
+The demo data includes one login per role, all with the password `Demo1234`:
 
-| Email | Password |
+| Email | Role |
 |---|---|
-| `demo@example.com` | `Demo1234` |
+| `sachbearbeiter@example.com` | `Sachbearbeiter:in` |
+| `admin@example.com` | `Administrator` |
+| `superadmin@example.com` | `Super-Administrator` |
+| `gaertner@example.com` | `Gärtner:in` |
 
 To create a login of your own, follow the steps below. Logins are created by
 an administrator; there is no self-registration.
@@ -108,8 +111,9 @@ an administrator; there is no self-registration.
    ```
 
 The roles are `Super-Administrator`, `Administrator`, `Sachbearbeiter:in` and
-`Gärtner:in`. The first three may open the overview and the dashboard. A login
-without a row in `public.users` is sent to `/no-role`.
+`Gärtner:in`. The first three may open the overview and the dashboard. The
+gardener pages are not part of this edition yet, so a `Gärtner:in` login is
+sent to `/no-role`, like a login without a row in `public.users`.
 
 ### 5. Run the application
 
@@ -127,7 +131,8 @@ drives or in some VM setups), use `npm run dev:polling` instead.
 `supabase/seed.sql` fills the local database with fictional data, so every
 page can be tried out right after the setup:
 
-- a login `demo@example.com` / `Demo1234` with the role `Sachbearbeiter:in`
+- one login per role (see [Sign in](#4-sign-in)), all with the password
+  `Demo1234`
 - four sites (Lindenallee, Am Stadtpark, Kastanienweg, Platanenring) with five
   trees each; trees 1 to 4 have a sensor, tree 5 has none and therefore does
   not appear on the overview or the dashboard
@@ -157,7 +162,7 @@ UI states can be tested. Sensor ids follow the pattern `DEMO-<site>-<tree>`.
 
 To start with your own data, run `supabase/scripts/remove-demo-data.sql` in
 the SQL editor of Supabase Studio. It deletes the demo rows only: they are
-recognised by their ids (prefix `d0000000-0000-4000-` for the login,
+recognised by their ids (prefix `d0000000-0000-4000-` for the logins,
 irrigation areas and trees, `DEMO-` for sensors), so your own rows stay.
 Irrigation targets are removed only while they still hold the demo values.
 

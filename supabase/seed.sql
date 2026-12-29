@@ -6,7 +6,7 @@
 -- roles are not seed data; they are inserted by the initial schema migration.
 --
 -- Contents:
---   1. Demo login (demo@example.com / Demo1234, role Sachbearbeiter:in)
+--   1. One demo login per role (<role>@example.com / Demo1234)
 --   2. Irrigation areas and irrigation targets
 --   3. Four sites with five trees each; trees 1 to 4 have a sensor, tree 5 not
 --   4. Two readings per day per sensor from 1 January two years ago until now
@@ -19,18 +19,65 @@
 -- always fresh.
 --
 -- Demo rows are marked so supabase/scripts/remove-demo-data.sql can delete
--- them without touching other data: ids of the login, irrigation areas and
+-- them without touching other data: ids of the logins, irrigation areas and
 -- trees start with d0000000-0000-4000-, sensor ids start with DEMO-. Keep
 -- this marking when adding rows here.
 
 
 -- ---------------------------------------------------------------------------
--- 1. Demo login
+-- 1. Demo logins
+--
+-- One login per role, all with the password Demo1234. Login ids use the
+-- prefix d0000000-0000-4000-8000-; the Sachbearbeiter:in login keeps the id
+-- ...0001, which the tree notes in section 6 refer to.
 --
 -- Inserted directly into the auth schema, which only works on the local stack.
 -- The token columns must be empty strings rather than null, otherwise the auth
 -- server fails to load the user at login.
 -- ---------------------------------------------------------------------------
+
+create temporary table demo_logins (
+	user_id uuid,
+	identity_id uuid,
+	email text,
+	first_name text,
+	last_name text,
+	role_name text
+);
+
+insert into demo_logins values
+	(
+		'd0000000-0000-4000-8000-000000000001',
+		'd0000000-0000-4000-8000-000000000002',
+		'sachbearbeiter@example.com',
+		'Erika',
+		'Mustermann',
+		'Sachbearbeiter:in'
+	),
+	(
+		'd0000000-0000-4000-8000-000000000003',
+		'd0000000-0000-4000-8000-000000000004',
+		'superadmin@example.com',
+		'Sabine',
+		'Beispiel',
+		'Super-Administrator'
+	),
+	(
+		'd0000000-0000-4000-8000-000000000005',
+		'd0000000-0000-4000-8000-000000000006',
+		'admin@example.com',
+		'Max',
+		'Mustermann',
+		'Administrator'
+	),
+	(
+		'd0000000-0000-4000-8000-000000000007',
+		'd0000000-0000-4000-8000-000000000008',
+		'gaertner@example.com',
+		'Jonas',
+		'Beispiel',
+		'Gärtner:in'
+	);
 
 insert into auth.users (
 	instance_id,
@@ -48,12 +95,13 @@ insert into auth.users (
 	recovery_token,
 	email_change_token_new,
 	email_change
-) values (
+)
+select
 	'00000000-0000-0000-0000-000000000000',
-	'd0000000-0000-4000-8000-000000000001',
+	user_id,
 	'authenticated',
 	'authenticated',
-	'demo@example.com',
+	email,
 	extensions.crypt('Demo1234', extensions.gen_salt('bf')),
 	now(),
 	'{"provider": "email", "providers": ["email"]}',
@@ -64,7 +112,7 @@ insert into auth.users (
 	'',
 	'',
 	''
-);
+from demo_logins;
 
 insert into auth.identities (
 	id,
@@ -75,30 +123,33 @@ insert into auth.identities (
 	last_sign_in_at,
 	created_at,
 	updated_at
-) values (
-	'd0000000-0000-4000-8000-000000000002',
-	'd0000000-0000-4000-8000-000000000001',
-	'd0000000-0000-4000-8000-000000000001',
+)
+select
+	identity_id,
+	user_id,
+	user_id,
 	'email',
 	jsonb_build_object(
-		'sub', 'd0000000-0000-4000-8000-000000000001',
-		'email', 'demo@example.com',
+		'sub', user_id,
+		'email', email,
 		'email_verified', true
 	),
 	now(),
 	now(),
 	now()
-);
+from demo_logins;
 
 insert into public.users (id, email, first_name, last_name, role_id)
 select
-	'd0000000-0000-4000-8000-000000000001',
-	'demo@example.com',
-	'Erika',
-	'Mustermann',
+	l.user_id,
+	l.email,
+	l.first_name,
+	l.last_name,
 	r.id
-from public.roles r
-where r.role_name = 'Sachbearbeiter:in';
+from demo_logins l
+join public.roles r on r.role_name = l.role_name;
+
+drop table demo_logins;
 
 
 -- ---------------------------------------------------------------------------
@@ -397,7 +448,8 @@ set recently_seen_at = (
 -- ---------------------------------------------------------------------------
 -- 6. Tree notes
 --
--- Written by the demo login, so it may also delete them on the dashboard.
+-- Written by the Sachbearbeiter:in demo login, so it may also delete them on
+-- the dashboard.
 -- ---------------------------------------------------------------------------
 
 insert into public.tree_notes (tree_id, user_id, note, created_at)

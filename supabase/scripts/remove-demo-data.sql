@@ -5,7 +5,8 @@
 -- demo rows are removed or none.
 --
 -- Demo rows are found by their marking, not by names:
---   - login, irrigation areas and trees: ids starting with d0000000-0000-4000-
+--   - logins, irrigation areas and trees: ids starting with d0000000-0000-4000-
+--     (logins: d0000000-0000-4000-8000-)
 --   - sensors and their readings: sensor ids starting with DEMO-
 --   - irrigation targets: only rows that still hold the exact demo values, so
 --     targets you have changed or added yourself stay.
@@ -18,11 +19,11 @@ begin;
 delete from public.sensor_data_soil_moisture
 where sensor_id like 'DEMO-%';
 
--- Notes on demo trees, and notes the demo login wrote on other trees. The
--- latter would otherwise block deleting the demo login.
+-- Notes on demo trees, and notes the demo logins wrote on other trees. The
+-- latter would otherwise block deleting the demo logins.
 delete from public.tree_notes
 where tree_id::text like 'd0000000-0000-4000-%'
-	or user_id = 'd0000000-0000-4000-8000-000000000001';
+	or user_id::text like 'd0000000-0000-4000-8000-%';
 
 delete from public.sensors
 where id like 'DEMO-%';
@@ -50,9 +51,9 @@ where t.tree_site_age = demo.age
 	and t.target_max_90cm = demo.target_max_90cm
 	and t.irrigation_litres = demo.irrigation_litres;
 
--- Deleting the auth user also deletes its identity and its public.users
+-- Deleting an auth user also deletes its identity and its public.users
 -- profile (on delete cascade).
 delete from auth.users
-where id = 'd0000000-0000-4000-8000-000000000001';
+where id::text like 'd0000000-0000-4000-8000-%';
 
 commit;
