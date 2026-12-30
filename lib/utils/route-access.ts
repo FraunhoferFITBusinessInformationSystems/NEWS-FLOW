@@ -31,6 +31,27 @@ export const PLANNING_ROLES: readonly UserRoleName[] = [
 	USER_ROLES.superAdministrator,
 ];
 
+/**
+ * Roles that may open the administration pages (irrigation areas, strategies,
+ * trees, sensors). Mirrored by is_app_admin() in
+ * supabase/migrations/00000000000003_role_helpers.sql.
+ */
+export const ADMIN_ROLES: readonly UserRoleName[] = [
+	USER_ROLES.administrator,
+	USER_ROLES.superAdministrator,
+];
+
+/**
+ * Roles that may open the gardener pages (irrigation rounds in the field). The
+ * super administrator is included so they can see what a gardener sees.
+ * Mirrored by is_app_gardener() in
+ * supabase/migrations/00000000000003_role_helpers.sql.
+ */
+export const GARDENING_ROLES: readonly UserRoleName[] = [
+	USER_ROLES.gardener,
+	USER_ROLES.superAdministrator,
+];
+
 // Routes reachable without a session at all: the login and password-reset flow
 // itself, plus the two legal pages that have to be served to anonymous visitors
 // (Impressumspflicht).

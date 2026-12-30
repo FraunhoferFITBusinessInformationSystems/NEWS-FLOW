@@ -44,8 +44,20 @@ rounds in the field) belong to the full application and may be added later.
 
 `lib/utils/route-access.ts` is the single definition of roles and route
 rules. The middleware, the route gate in the layout and the navigation all
-read it. `PLANNING_ROLES` there and `is_app_planner()` in the database (see
-below) describe the same group and have to be changed together.
+read it. Route rules and navigation entries name role groups, not single
+roles:
+
+| Group | Roles | Database counterpart |
+|---|---|---|
+| `PLANNING_ROLES` | `Sachbearbeiter:in`, `Administrator`, `Super-Administrator` | `is_app_planner()` |
+| `ADMIN_ROLES` | `Administrator`, `Super-Administrator` | `is_app_admin()` |
+| `GARDENING_ROLES` | `Gärtner:in`, `Super-Administrator` | `is_app_gardener()` |
+
+Only `PLANNING_ROLES` has routes in this edition; the other two groups are in
+place for the administration and gardener pages. The super administrator is
+in every group, so they can see every view. Each group and its database
+counterpart (see below) describe the same roles and have to be changed
+together.
 
 ## Middleware
 
@@ -95,17 +107,23 @@ error. A missing policy therefore shows up as an empty list in the UI.
 
 ### Helper functions
 
-The policies do not name roles directly; they call two functions:
+The policies do not name roles directly; they call these functions:
 
 | Function | Returns |
 |---|---|
 | `current_user_role()` | The role name of the caller, or `null` without a session or profile row |
 | `is_app_planner()` | `true` for `Sachbearbeiter:in`, `Administrator` and `Super-Administrator`; mirrors `PLANNING_ROLES` |
+| `is_app_admin()` | `true` for `Administrator` and `Super-Administrator`; mirrors `ADMIN_ROLES` |
+| `is_app_gardener()` | `true` for `Gärtner:in` and `Super-Administrator`; mirrors `GARDENING_ROLES` |
+
+`current_user_role()` and `is_app_planner()` are defined in
+`00000000000002_rls.sql`, `is_app_admin()` and `is_app_gardener()` in
+`00000000000003_role_helpers.sql`; no policy uses the last two yet.
 
 `current_user_role()` is `SECURITY DEFINER`, so the policy on `users` can call
-it without recursing into itself. Both functions are `STABLE`, pin
+it without recursing into itself. All functions are `STABLE`, pin
 `search_path` to the empty string and use schema-qualified table names, so a
-caller cannot shadow `public`. `is_app_planner()` wraps its check in
+caller cannot shadow `public`. The `is_app_…()` functions wrap their check in
 `coalesce(…, false)`: for a user without a role, `null in (…)` would be
 `null`, not `false`.
 
