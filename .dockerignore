@@ -1,0 +1,31 @@
+# secrets
+.env*
+*.pem
+
+# build output
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# not needed at runtime
+.git
+supabase
+docs
+
+# local tool files
+CLAUDE.md
+CLAUDE.local.md
+.claude
+.vscode
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# docker
+Dockerfile
+.dockerignore
+docker-compose.yml

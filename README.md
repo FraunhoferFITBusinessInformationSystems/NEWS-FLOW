@@ -251,6 +251,57 @@ larger deployment, use a tile provider of your own (`OSM_TILE_URL` in
 [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 in the meantime.
 
+## Running with Docker
+
+The `Dockerfile` builds a production image of the application, and
+`docker-compose.yml` builds and starts it with a single command. The image
+contains only the built application, not the database: Supabase runs
+separately, either as the local stack or as a hosted project.
+
+### Build values
+
+Next.js writes the values of all `NEXT_PUBLIC_*` variables into the code
+during the build, so they are passed as build arguments, not when the
+container starts. **An image works with exactly one Supabase project and one
+site URL; to change a value, build the image again.** Env files such as
+`.env.local` are never part of the build (see `.dockerignore`).
+
+Compose reads the values from `.env.docker`, which git ignores. Create it in
+the project folder:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Local stack: `http://host.docker.internal:54321` (see below). Hosted project: its project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Local stack: "anon key" or "Publishable key" from `npx supabase status`. Hosted project: its anon key |
+| `NEXT_PUBLIC_SITE_URL` | Address the application is opened at, for example `http://localhost:3000` |
+| `NEXT_PUBLIC_MAINTENANCE_MODE` | optional, `false` |
+| `NEXT_PUBLIC_SOURCE_CODE_URL` | optional, leave empty (see [License](#license)) |
+
+Compose stops with an error if one of the first three is missing.
+
+### Build and start
+
+```bash
+docker compose --env-file .env.docker up --build
+```
+
+Open `http://localhost:3000` and sign in. Stop the container with `Ctrl+C`
+and remove it with `docker compose down`. Port 3000 must be free, so stop
+`npm run dev` first.
+
+### Using the local Supabase stack
+
+Set `NEXT_PUBLIC_SUPABASE_URL` to `http://host.docker.internal:54321`. The URL
+from `.env.local` does not work: the application server in the container and
+your browser both use this URL, and inside the container `127.0.0.1` is the
+container itself. If your browser cannot open the name, add
+`127.0.0.1 host.docker.internal` to the `hosts` file of your computer (see
+[Connect a container to a service on the host](https://docs.docker.com/desktop/features/networking/networking-how-tos/#connect-a-container-to-a-service-on-the-host)).
+
+This setup is meant for trying out the image locally. A real deployment uses
+a hosted Supabase project, set up as described in
+[Using a hosted Supabase project](#using-a-hosted-supabase-project).
+
 ## Project structure
 
 ```
