@@ -1,6 +1,6 @@
 'use client';
 
-import { getStatusColor } from '@/components/data-display/status-coloring';
+import { DepthComparisonTable } from '@/components/data-display/depth-comparison-table';
 import { Button } from '@/components/ui/button';
 import { HelpHint } from '@/components/ui/help-hint';
 import type { TreeNoteFormValues } from '@/lib/validations/tree-note';
@@ -135,47 +135,16 @@ export default function TreeSpecificContent({
 					Zustand (Ist vs. Soll)
 				</h3>
 				<div className="overflow-x-auto bg-gray-50 p-5 rounded-xl shadow-inner border border-gray-100 text-sm">
-					<table className="min-w-full table-auto border-collapse">
-						<thead>
-							<tr className="text-left text-gray-600">
-								<th className="px-4 py-2">Tiefe</th>
-								<th className="px-4 py-2">Ist-Wert (kPa)</th>
-								<th className="px-4 py-2">max. Soll-Wert (kPa)</th>
-							</tr>
-						</thead>
-						<tbody>
-							{depths.map((depth, index) => {
-								const key = `cm${depth}` as keyof TargetValues;
-								const current = currentValues?.[key];
-								const target = targetValues?.[key];
-								const bgColor = getStatusColor(current, target);
-								return (
-									<tr key={depth} className="text-white font-medium">
-										<td
-											className={`px-4 py-2 ${index === 0 ? 'rounded-tl-xl' : ''} ${index === depths.length - 1 ? 'rounded-bl-xl' : ''}`}
-											style={{ backgroundColor: bgColor }}
-										>
-											{depth} cm
-										</td>
-										<td
-											className="px-4 py-2"
-											style={{ backgroundColor: bgColor }}
-										>
-											{current !== undefined && current !== null
-												? `${current.toFixed(1)}`
-												: 'n/a'}
-										</td>
-										<td
-											className={`px-4 py-2 ${index === 0 ? 'rounded-tr-xl' : ''} ${index === depths.length - 1 ? 'rounded-br-xl' : ''}`}
-											style={{ backgroundColor: bgColor }}
-										>
-											{target ? `${target}` : '–'}
-										</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
+					<DepthComparisonTable
+						rows={depths.map((depth) => {
+							const key = `cm${depth}` as keyof TargetValues;
+							return {
+								depthCm: depth,
+								current: currentValues?.[key],
+								target: targetValues?.[key],
+							};
+						})}
+					/>
 				</div>
 				{/* The values above are the last reading in the selected period */}
 				{lastData &&

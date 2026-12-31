@@ -83,6 +83,7 @@ interface RouteAccessRule {
 const ROUTE_ACCESS_RULES: readonly RouteAccessRule[] = [
 	{ prefix: '/overview', roles: PLANNING_ROLES },
 	{ prefix: '/dashboard', roles: PLANNING_ROLES },
+	{ prefix: '/irrigation-planning', roles: PLANNING_ROLES },
 ];
 
 // Matches whole path segments, so "/overview" does not also match

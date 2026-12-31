@@ -14,11 +14,14 @@ This repository contains the open-source edition of NEWS FLOW, developed by
   coloured by irrigation need.
 - **Dashboard** (`/dashboard`): soil moisture history per tree, comparison
   with previous years, target values and tree notes.
+- **Irrigation planning** (`/irrigation-planning`): the active irrigation
+  areas; each area opens to compare the latest readings of its trees with the
+  target values.
 - **Login** with email and password, password reset, and role-based access.
 
-Not included in this edition: irrigation round planning and execution, tree
-data maintenance and import, sensor administration, sensor data ingestion
-(MQTT), weather forecasts and user administration.
+Not included in this edition: creating and carrying out irrigation rounds,
+tree data maintenance and import, sensor administration, sensor data
+ingestion (MQTT), weather forecasts and user administration.
 
 ## Tech stack
 
@@ -309,6 +312,7 @@ app/                 Routes (Next.js App Router)
   auth/              Login, callback, forgot and reset password
   overview/          Map and table
   dashboard/         Charts and details per tree
+  irrigation-planning/  Irrigation areas with actual/target comparison
 components/
   ui/                shadcn/ui primitives
   layout/            Header, navigation, footer

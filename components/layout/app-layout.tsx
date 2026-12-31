@@ -65,6 +65,11 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 			label: 'Details & Analysen',
 			roles: PLANNING_ROLES,
 		},
+		{
+			href: '/irrigation-planning',
+			label: 'Bewässerungsplanung',
+			roles: PLANNING_ROLES,
+		},
 		{ href: '/hilfe', label: 'Hilfe', iconOnly: true, roles: ['all'] },
 	];
 

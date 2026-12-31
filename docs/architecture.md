@@ -96,7 +96,11 @@ own.
 - **`/dashboard`** is a client component (`app/dashboard/client.tsx`) that
   calls the server actions in `app/dashboard/action.ts` whenever the site,
   trees or period change.
-- **Views.** Both pages read sensor data through the views described in
+- **`/irrigation-planning`** is a server component: `app/irrigation-planning/page.tsx`
+  loads the active irrigation areas, their trees and the latest readings with
+  targets on the server. If loading fails, `app/irrigation-planning/error.tsx`
+  shows a message with a retry button.
+- **Views.** The pages read sensor data through the views described in
   [data-model.md](data-model.md), not through the tables directly.
 - **Targets** come from `irrigation_targets_by_age` via
   `lib/actions/tree-target-values.ts`.

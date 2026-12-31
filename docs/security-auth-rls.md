@@ -34,9 +34,9 @@ The four roles live in the `roles` table and are assigned through
 
 | Role | Pages in this edition |
 |---|---|
-| `Super-Administrator` | `/overview`, `/dashboard` |
-| `Administrator` | `/overview`, `/dashboard` |
-| `Sachbearbeiter:in` | `/overview`, `/dashboard` |
+| `Super-Administrator` | `/overview`, `/dashboard`, `/irrigation-planning` |
+| `Administrator` | `/overview`, `/dashboard`, `/irrigation-planning` |
+| `Sachbearbeiter:in` | `/overview`, `/dashboard`, `/irrigation-planning` |
 | `Gärtner:in` | none yet; sent to `/no-role` |
 
 The gardener role stays in the role model because its pages (irrigation
